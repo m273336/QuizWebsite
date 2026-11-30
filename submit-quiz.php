@@ -1,7 +1,7 @@
 <?php
 // MID Quiz: grade a submitted quiz.
-// Issue #30: grading only; persistence and retake enforcement are separate work.
-session_start();
+// Issue #33: save calculated scores for the student results page.
+require_once __DIR__ . "/auth.php";
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
 
@@ -18,9 +18,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
 
 // Do not enable MID_QUIZ_TEST_MODE for this endpoint: tests can run the
 // pure grading function without weakening authentication.
-if (empty($_SESSION["user_id"]) || ($_SESSION["role"] ?? "") !== "student") {
-    submissionError(403, "Log in as a student to submit a quiz.");
-}
+midQuizRequireRole(["student"]);
 
 $quizId = $_POST["quiz_id"] ?? null;
 $answers = $_POST["answers"] ?? null;
@@ -61,13 +59,34 @@ try {
     submissionError(500, "Could not grade quiz.");
 }
 
-// No answer keys, correct-choice details, or private file data in response.
-echo json_encode([
+// Persist only score data in private submissions.txt; never store answer keys.
+// This does not enforce a one-attempt limit (that is not in Issue #33).
+$record = [
     "quiz_id" => $quizId,
     "quiz_title" => $quiz["title"] ?? "Quiz",
+    "student_id" => $_SESSION["user_id"],
     "correct" => $score["correct"],
     "incorrect" => $score["incorrect"],
     "total" => $score["total"],
     "percentage" => $score["percentage"],
-    "saved" => false
+    "submitted_at" => date("c")
+];
+
+try {
+    appendData(SUBMISSIONS_FILE, $record);
+} catch (Throwable $error) {
+    error_log("Submission save failed: " . $error->getMessage());
+    submissionError(500, "Could not save your score. Please try again.");
+}
+
+// No answer keys or private data in the response.
+echo json_encode([
+    "quiz_id" => $quizId,
+    "quiz_title" => $record["quiz_title"],
+    "correct" => $record["correct"],
+    "incorrect" => $record["incorrect"],
+    "total" => $record["total"],
+    "percentage" => $record["percentage"],
+    "submitted_at" => $record["submitted_at"],
+    "saved" => true
 ], JSON_THROW_ON_ERROR);

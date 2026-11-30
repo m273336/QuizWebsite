@@ -23,7 +23,8 @@
             <!-- Quiz information -->
             <section>
                 <h2>Quiz Results</h2>
-                <p id="quiz-title">Quiz Title</p>
+                <p id="quiz-title">Loading result...</p>
+                <p id="result-status" role="status"></p>
                 <p id="completion-date">Date Completed: Not available</p>
             </section>
 
@@ -51,17 +52,6 @@
                 </p>
             </section>
 
-            <!-- Individual question results -->
-            <section>
-                <h2>Question Breakdown</h2>
-
-                <div id="question-results">
-
-                    <!-- Individual question results will appear here later. -->
-
-                </div>
-            </section>
-
             <!-- Navigation -->
             <section>
                 <h2>What's Next?</h2>
@@ -86,6 +76,46 @@
         </footer>
 
     </div>
+    <script>
+        async function loadResult() {
+            const id = new URLSearchParams(window.location.search).get("id");
+            const status = document.getElementById("result-status");
+            if (!id) {
+                status.textContent = "No quiz was selected.";
+                return;
+            }
+            try {
+                const response = await fetch(
+                    "get-results.php?id=" + encodeURIComponent(id),
+                    { credentials: "same-origin", cache: "no-store" }
+                );
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || "Could not load quiz result.");
+                }
+
+                document.getElementById("quiz-title").textContent = result.quiz_title;
+                document.getElementById("completion-date").textContent =
+                    "Date Completed: " + new Date(result.submitted_at).toLocaleString();
+                document.getElementById("score").textContent =
+                    "Score: " + result.correct + " / " + result.total;
+                document.getElementById("percentage").textContent =
+                    "Percentage: " + result.percentage + "%";
+                document.getElementById("correct-answers").textContent =
+                    "Correct Answers: " + result.correct;
+                document.getElementById("incorrect-answers").textContent =
+                    "Incorrect Answers: " + result.incorrect;
+                document.getElementById("total-questions").textContent =
+                    "Total Questions: " + result.total;
+                status.textContent = "";
+            } catch (error) {
+                document.getElementById("quiz-title").textContent = "Result unavailable";
+                status.textContent = error.message || "Could not load your result.";
+            }
+        }
+
+        loadResult();
+    </script>
 </body>
 
 </html>

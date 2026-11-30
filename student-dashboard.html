@@ -23,7 +23,11 @@
             </section>
             <section>
                 <h2>Completed Quizzes</h2>
-                <p>Completed quizzes and grades will appear here when the submissions backend is added.</p>
+                <p id="results-status" role="status">Loading completed quizzes...</p>
+                <table>
+                    <thead><tr><th>Quiz</th><th>Grade</th><th>Action</th></tr></thead>
+                    <tbody id="completed-quizzes"></tbody>
+                </table>
             </section>
         </main>
         <footer><form action="logout.php" method="post"><button type="submit">Log out</button></form></footer>
@@ -57,7 +61,43 @@
                 status.textContent = error.message;
             }
         }
+        async function loadResults() {
+            const status = document.getElementById("results-status");
+            const table = document.getElementById("completed-quizzes");
+            try {
+                const response = await fetch("get-results.php", {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Could not load results.");
+                if (!Array.isArray(data.results)) throw new Error("Unexpected results response.");
+
+                table.replaceChildren();
+                for (const result of data.results) {
+                    const row = document.createElement("tr");
+                    const name = document.createElement("td");
+                    const grade = document.createElement("td");
+                    const action = document.createElement("td");
+                    const link = document.createElement("a");
+                    name.textContent = result.quiz_title;
+                    grade.textContent = result.percentage + "%";
+                    link.href = "quiz_result.html?id=" + encodeURIComponent(result.quiz_id);
+                    link.textContent = "View Results";
+                    action.appendChild(link);
+                    row.append(name, grade, action);
+                    table.appendChild(row);
+                }
+                status.textContent = data.results.length
+                    ? ""
+                    : "No completed quizzes yet.";
+            } catch (error) {
+                status.textContent = error.message || "Could not load completed quizzes.";
+            }
+        }
+
         loadQuizzes();
+        loadResults();
     </script>
 </body>
 </html>

@@ -13,11 +13,10 @@
             <h2 id="quiz-title">Take Quiz</h2>
             <p id="quiz-description">Choose one answer for each question.</p>
             <p id="quiz-message" role="status">Loading quiz...</p>
-            <!-- Submission / grading will be connected in the next feature. -->
             <form action="submit-quiz.php" method="post" id="quiz-form" hidden>
                 <input type="hidden" id="quiz-id" name="quiz_id">
                 <div id="questions"></div>
-                <p><button type="submit" disabled>Submit Quiz (coming soon)</button></p>
+                <p><button type="submit" id="submit-quiz">Submit Quiz</button></p>
             </form>
             <p><a href="student-dashboard.html">Back to Student Dashboard</a></p>
         </main>
@@ -68,11 +67,35 @@
                     container.appendChild(section);
                 });
                 form.hidden = false;
-                message.textContent = "Quiz preview — submitting and grading will be added next.";
+                message.textContent = "Answer every question and select Submit Quiz.";
             } catch (error) {
                 message.textContent = error.message;
             }
         }
+        document.getElementById("quiz-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const button = document.getElementById("submit-quiz");
+            const message = document.getElementById("quiz-message");
+            button.disabled = true;
+            message.textContent = "Submitting answers...";
+            try {
+                const response = await fetch("submit-quiz.php", {
+                    method: "POST",
+                    body: new FormData(form),
+                    credentials: "same-origin"
+                });
+                const result = await response.json();
+                if (!response.ok || result.saved !== true) {
+                    throw new Error(result.error || "Unable to save quiz score.");
+                }
+                window.location.href = "quiz_result.html?id=" + encodeURIComponent(result.quiz_id);
+            } catch (error) {
+                message.textContent = error.message || "Unable to submit quiz.";
+                button.disabled = false;
+            }
+        });
+
         loadQuiz();
     </script>
 </body>
