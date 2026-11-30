@@ -56,7 +56,7 @@
       function toggleTeacherCode() {
         var isTeacher = document.getElementById("role").value === "teacher";
         var teacherSection = document.getElementById("teacher-section");
-        var code = document.getElementById("teacher-code");
+        var code = document.getElementById("teacher_key");
 
         teacherSection.hidden = !isTeacher;
         code.required = isTeacher;
