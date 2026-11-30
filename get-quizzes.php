@@ -28,33 +28,19 @@ if (isset($_GET["id"]) && (!is_string($_GET["id"]) || $_GET["id"] === ""
     jsonError(400, "Invalid quiz ID.");
 }
 
-$file = dirname(__DIR__) . "/quizwebsite-private/quizzes.txt";
-$handle = @fopen($file, "r");
-if ($handle === false) {
-    jsonError(500, "Quiz storage is not available.");
-}
-if (!flock($handle, LOCK_SH)) {
-    fclose($handle);
-    jsonError(500, "Quiz storage is busy.");
-}
+
+// Load shared private storage functions.
+require_once __DIR__ . "/../quizwebsite-private/storage.php";
+
+// Read saved quizzes.
 try {
-    $raw = stream_get_contents($handle);
-} finally {
-    flock($handle, LOCK_UN);
-    fclose($handle);
+    $quizzes = readData(QUIZZES_FILE);
+} catch (Throwable $error) {
+    error_log("Quiz read failed: " . $error->getMessage());
+
+    jsonError(500, "Could not load quizzes.");
 }
-if ($raw === false) {
-    jsonError(500, "Could not read quizzes.");
-}
-try {
-    $quizzes = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-} catch (JsonException $error) {
-    error_log("Invalid quiz storage JSON: " . $error->getMessage());
-    jsonError(500, "Quiz storage is invalid.");
-}
-if (!is_array($quizzes) || !array_is_list($quizzes)) {
-    jsonError(500, "Quiz storage has an unexpected format.");
-}
+
 
 // Build explicit safe responses. Never expose correct answers or creator IDs.
 function quizSummary(array $quiz): array {

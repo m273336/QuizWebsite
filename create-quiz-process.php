@@ -88,53 +88,19 @@ $quiz = [
     "questions" => $cleanQuestions
 ];
 
-// Private storage is a sibling of the Git checkout and must not be web-served.
-$path = dirname(__DIR__) . "/quizwebsite-private/quizzes.txt";
-$handle = fopen($path, "c+");
-if ($handle === false) {
-    http_response_code(500);
-    exit("Quiz storage is not writable.");
-}
+// Load shared private storage functions.
+require_once __DIR__ . "/../quizwebsite-private/storage.php";
 
-if (!flock($handle, LOCK_EX)) {
-    fclose($handle);
-    http_response_code(500);
-    exit("Could not lock quiz storage.");
-}
-
+// Save the new quiz using shared storage.
 try {
-    rewind($handle);
-    $raw = stream_get_contents($handle);
-    if ($raw === false) {
-        throw new RuntimeException("Read failure");
-    }
-    $saved = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-    if (!is_array($saved) || !array_is_list($saved)) {
-        throw new RuntimeException("Invalid storage format");
-    }
-    $saved[] = $quiz;
-    $json = json_encode($saved, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
-    rewind($handle);
-    $length = strlen($json);
-    $offset = 0;
-    while ($offset < $length) {
-        $written = fwrite($handle, substr($json, $offset));
-        if ($written === false || $written === 0) {
-            throw new RuntimeException("Write failure");
-        }
-        $offset += $written;
-    }
-    if (!ftruncate($handle, $length) || !fflush($handle)) {
-        throw new RuntimeException("Flush failure");
-    }
+    appendData(QUIZZES_FILE, $quiz);
 } catch (Throwable $error) {
     error_log("Quiz save failed: " . $error->getMessage());
+
     http_response_code(500);
     exit("Could not save quiz.");
-} finally {
-    flock($handle, LOCK_UN);
-    fclose($handle);
 }
 
+// Redirect teacher after successful save.
 header("Location: teacher_home.html?created=1", true, 303);
 exit;
