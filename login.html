@@ -16,6 +16,7 @@
 
         <main>
             <h2>Login</h2>
+            <p id="registration-success" role="status" hidden>Your account was created successfully! Log in below to get started.</p>
             <form action="login-process.php" method="post">
                 <label for="username">Username:</label>
                 <input type="text" id="username" name="username" required>
@@ -29,6 +30,12 @@
             <p><small>For classroom testing, use a test account created through registration.</small></p>
         </main>
     </div>
+    <script>
+        // Only display this message after a successful registration redirect.
+        if (new URLSearchParams(window.location.search).get("registered") === "1") {
+            document.getElementById("registration-success").hidden = false;
+        }
+    </script>
 </body>
 
 </html>
