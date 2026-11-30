@@ -2,7 +2,6 @@
 // MID Quiz - teacher-only student directory (Issue #34).
 // Accounts use the same tab-separated text format as registration/login.
 require_once __DIR__ . "/auth.php";
-require_once __DIR__ . "/accounts.php";
 
 header("Cache-Control: no-store");
 if (($_SERVER["REQUEST_METHOD"] ?? "") !== "GET") {
@@ -25,7 +24,7 @@ if (!is_string($query) || strlen($query) > 100) {
 $query = trim($query);
 
 // Read only student names and usernames. Never put passwords into responses.
-$path = midQuizAccountsPath();
+$path = __DIR__ . "/user_database.txt";
 $file = @fopen($path, "r");
 if ($file === false) {
     http_response_code(500);
@@ -42,13 +41,13 @@ try {
 
     while (($line = fgets($file)) !== false) {
         // Expected columns: Name, Username, Email, Password, Role
-        $account = midQuizAccountFromLine($line);
-        if ($account === null || $account["role"] !== "student") {
+        $columns = explode("\t", rtrim($line, "\r\n"));
+        if (count($columns) !== 5 || $columns[4] !== "student") {
             continue;
         }
 
-        $name = trim($account["name"]);
-        $username = trim($account["username"]);
+        $name = trim($columns[0]);
+        $username = trim($columns[1]);
         if ($name === "" || $username === "") {
             continue;
         }
