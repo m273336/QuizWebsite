@@ -21,15 +21,16 @@
             <section>
                 <h2>Quizzes</h2>
                 <p><a href="create-quiz.html">Create a New Quiz</a></p>
+                <p id="quiz-status" role="status">Loading quizzes...</p>
                 <table>
-                    <tr>
-                        <th>Quiz Title</th>
-                        <th>Status</th>
-                    </tr>
-                    <tr>
-                        <td>No quizzes yet</td>
-                        <td>Not available</td>
-                    </tr>
+                    <thead>
+                        <tr>
+                            <th>Quiz Title</th>
+                            <th>Questions</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quiz-list"></tbody>
                 </table>
             </section>
 
@@ -40,6 +41,49 @@
         </main>
         <footer><form action="logout.php" method="post"><button type="submit">Log out</button></form></footer>
     </div>
+    <script>
+        async function loadQuizzes() {
+            const status = document.getElementById("quiz-status");
+            const table = document.getElementById("quiz-list");
+            try {
+                const response = await fetch("get-quizzes.php", {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+                const quizzes = await response.json();
+                if (!response.ok) {
+                    throw new Error(quizzes.error || "Unable to load quizzes.");
+                }
+                if (!Array.isArray(quizzes)) {
+                    throw new Error("Unexpected response from quiz server.");
+                }
+
+                table.replaceChildren();
+                for (const quiz of quizzes) {
+                    const row = document.createElement("tr");
+                    const title = document.createElement("td");
+                    const count = document.createElement("td");
+                    const action = document.createElement("td");
+                    const link = document.createElement("a");
+                    title.textContent = quiz.title;
+                    count.textContent = String(quiz.question_count);
+                    link.href = "quiz.html?id=" + encodeURIComponent(quiz.id);
+                    link.textContent = "Preview";
+                    action.appendChild(link);
+                    row.append(title, count, action);
+                    table.appendChild(row);
+                }
+
+                status.textContent = quizzes.length
+                    ? ""
+                    : "No quizzes have been created yet.";
+            } catch (error) {
+                status.textContent = error.message || "Could not load quizzes.";
+            }
+        }
+
+        loadQuizzes();
+    </script>
 </body>
 
 </html>
