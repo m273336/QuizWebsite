@@ -1,6 +1,6 @@
 <?php
 // Read quiz listings or a specific quiz from private text-file storage.
-session_start();
+require_once __DIR__ . "/auth.php";
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
 
@@ -14,14 +14,8 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") !== "GET") {
     jsonError(405, "Only GET requests are supported.");
 }
 
-// Only authenticated users can browse quizzes.
-// Temporary local testing is enabled only with an explicit server setting.
-$testMode = getenv("MID_QUIZ_TEST_MODE") === "1"
-    && in_array($_SERVER["REMOTE_ADDR"] ?? "", ["127.0.0.1", "::1"], true);
-if (!$testMode && (empty($_SESSION["user_id"])
-    || !in_array($_SESSION["role"] ?? "", ["student", "teacher"], true))) {
-    jsonError(403, "Please log in to view quizzes.");
-}
+// Students and teachers may view quizzes, but not answer keys.
+midQuizRequireRole(["student", "teacher"]);
 
 if (isset($_GET["id"]) && (!is_string($_GET["id"]) || $_GET["id"] === ""
     || strlen($_GET["id"]) > 100)) {
