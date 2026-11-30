@@ -10,6 +10,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
 }
 
 midQuizStartSession();
+midQuizRequireCsrf("text");
 $_SESSION = [];
 
 if (ini_get("session.use_cookies")) {
