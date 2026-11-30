@@ -1,27 +1,43 @@
-# MID Quiz login / logout setup
+# MID Quiz login / logout — class text-file version
 
-Account security has been updated. For migration and testing instructions, read **[SECURITY_SETUP.md](SECURITY_SETUP.md)** *before merging or pulling the security PR*.
+The website's **account storage is plain tab-separated text**, not JSON. This matches the current `registration_submit.php`.
 
-The website still stores accounts as **tab-separated text**, but now:
-- The account file is `../quizwebsite-private/user_database.txt` (outside the web directory).
-- The password column contains a `password_hash()` result, checked with `password_verify()`. Plaintext passwords no longer authenticate.
-- Registration rejects duplicate usernames, invalid roles, malformed emails and insufficient passwords.
-- A CSRF token is required for login, registration, logout, quiz creation, and quiz submission.
-- Teacher verification uses the `MID_QUIZ_TEACHER_KEY` environment variable, not the old hardcoded classroom key.
+The `user_database.txt` file uses the columns:
 
-Keep private account data and teacher keys out of Git. Do not use passwords ever exposed through Git history; rotate them.
+```text
+Name    Username    Email    Password    Role
+```
 
-## Validation
+Columns are separated by tabs (not spaces). Example, **dummy data only**:
+
+```text
+Name\tUsername\tEmail\tPassword\tRole
+Test Student\tteststudent\tstudent@example.invalid\tTest1234\tstudent
+Test Teacher\ttestteacher\tteacher@example.invalid\tTest5678\tteacher
+```
+
+The existing registration form appends this format, and `login-process.php` reads it with `fopen()`, `fgets()` and `explode("\\t", ...)` to compare usernames and passwords. It checks the stored role (`student` or `teacher`) and sets the PHP session. This change does not use `users.txt`, `json_decode()`, or `password_verify()`.
+
+**Classroom demonstration only:** plaintext passwords and storing the account file in the web root are unsafe. Do not use real or reused passwords or expose this site to the public internet. Never commit real account credentials. If the project is deployed, move the file outside the public directory and switch to hashed passwords. The existing public `user_database.txt` may also already contain credentials; rotate any real credentials that were exposed.
+
+## Test
 
 ```sh
 php -l auth.php
-php -l accounts.php
-php -l registration_submit.php
 php -l login-process.php
 php -l logout.php
-php -l get-students.php
-php tests/account-security-test.php
 php tests/auth-test.php
+php -S 127.0.0.1:8000
 ```
 
-See SECURITY_SETUP.md for migration, server startup, and manual tests.
+Visit `http://127.0.0.1:8000/register.html` to create a **dummy student account**, then use `login.html` to log in. Because the registration page has a known teacher-field JavaScript bug, for teacher testing you may fix its input ID locally or append a dummy tab-separated teacher row to the development-only account file.
+
+- A student login goes to `student-dashboard.html` and can retrieve quiz lists but cannot create quizzes (HTTP 403).
+- A teacher login goes to `teacher_home.html` and may create and retrieve quizzes.
+- Wrong username or password gets the generic HTTP 401 message.
+- The Log out POST button destroys the session; a subsequent request to `get-quizzes.php` returns 403.
+- Direct GET requests to `logout.php` return 405.
+
+The `auth.php` helper is inherited from PR #44. **Merge PR #44 first**, then retarget PR #45 to `main`.
+
+Caution: Static HTML dashboard pages are not protected by PHP sessions, and state-changing form requests have no CSRF token yet. Only PHP endpoints invoking the shared auth helper enforce authorization. `session_regenerate_id(true)` remains enabled on login.

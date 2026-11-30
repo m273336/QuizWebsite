@@ -10,7 +10,6 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 // Only authenticated teachers can create quizzes.
 midQuizRequireRole(["teacher"], "text");
-midQuizRequireCsrf("text");
 
 function invalidQuiz($message) {
     http_response_code(400);

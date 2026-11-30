@@ -19,7 +19,6 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
 // Do not enable MID_QUIZ_TEST_MODE for this endpoint: tests can run the
 // pure grading function without weakening authentication.
 midQuizRequireRole(["student"]);
-midQuizRequireCsrf("json");
 
 $quizId = $_POST["quiz_id"] ?? null;
 $answers = $_POST["answers"] ?? null;

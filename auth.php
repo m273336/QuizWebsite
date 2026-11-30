@@ -68,30 +68,3 @@ function midQuizRequireRole(array $allowedRoles, string $response = "json"): voi
     }
     exit;
 }
-
-/** CSRF token for HTML forms and AJAX writes; tied to the PHP session. */
-function midQuizCsrfToken(): string {
-    midQuizStartSession();
-    if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
-        $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
-    }
-    return $_SESSION["csrf_token"];
-}
-
-function midQuizRequireCsrf(string $response = "text"): void {
-    $expected = midQuizCsrfToken();
-    $given = $_POST["csrf_token"] ?? null;
-    if (is_string($given) && hash_equals($expected, $given)) {
-        return;
-    }
-    http_response_code(403);
-    header("Cache-Control: no-store");
-    if ($response === "json") {
-        header("Content-Type: application/json; charset=utf-8");
-        echo json_encode(["error" => "Invalid or expired form token. Reload and try again."]);
-    } else {
-        header("Content-Type: text/plain; charset=utf-8");
-        echo "Invalid or expired form token. Reload and try again.";
-    }
-    exit;
-}
