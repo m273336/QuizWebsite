@@ -46,18 +46,18 @@
                     placeholder="Search by name or username..."
                 >
 
+                <p id="student-status" role="status">Loading students...</p>
+
                 <table>
                     <thead>
                         <tr>
-                            <th>Student ID</th>
                             <th>Full Name</th>
                             <th>Username</th>
-                            <th>Action</th>
                         </tr>
                     </thead>
 
                     <tbody id="student-table-body">
-                        <!-- Student records will be added here later. -->
+
                     </tbody>
                 </table>
             </section>
@@ -68,6 +68,58 @@
         </footer>
 
     </div>
+    <script>
+        const searchInput = document.getElementById("student-search");
+        const studentBody = document.getElementById("student-table-body");
+        const status = document.getElementById("student-status");
+        const total = document.getElementById("total-students");
+        let currentRequest = 0;
+
+        async function loadStudents() {
+            const request = ++currentRequest;
+            const search = searchInput.value.trim();
+            status.textContent = "Loading students...";
+            try {
+                const response = await fetch(
+                    "get-students.php?q=" + encodeURIComponent(search),
+                    { credentials: "same-origin", cache: "no-store" }
+                );
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not load students.");
+                }
+                if (!Array.isArray(data.students) || !Number.isInteger(data.total)) {
+                    throw new Error("Unexpected student data.");
+                }
+                if (request !== currentRequest) return;
+
+                total.textContent = String(data.total);
+                studentBody.replaceChildren();
+
+                for (const student of data.students) {
+                    const row = document.createElement("tr");
+                    const nameCell = document.createElement("td");
+                    const usernameCell = document.createElement("td");
+                    nameCell.textContent = student.name;
+                    usernameCell.textContent = student.username;
+                    row.append(nameCell, usernameCell);
+                    studentBody.appendChild(row);
+                }
+
+                status.textContent = data.students.length
+                    ? "Showing " + data.students.length + " student(s)."
+                    : (search ? "No students match your search." : "No students registered yet.");
+            } catch (error) {
+                if (request !== currentRequest) return;
+                studentBody.replaceChildren();
+                total.textContent = "—";
+                status.textContent = error.message || "Could not load students.";
+            }
+        }
+
+        searchInput.addEventListener("input", loadStudents);
+        loadStudents();
+    </script>
 </body>
 
 </html>
