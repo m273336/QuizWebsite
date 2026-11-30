@@ -1,5 +1,6 @@
 <?php
-// MID Quiz - secure login handler (Issue #26).
+// MID Quiz - login using the same tab-separated text file as registration.
+// Classroom demonstration only: plaintext passwords are not safe for deployment.
 require_once __DIR__ . "/auth.php";
 
 header("Cache-Control: no-store");
@@ -10,68 +11,85 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
     exit("Method not allowed.");
 }
 
-$username = $_POST["username"] ?? null;
-$password = $_POST["password"] ?? null;
-
-// Do not reveal whether a username exists.
 function loginFailed(): void {
     http_response_code(401);
     header("Content-Type: text/plain; charset=utf-8");
     exit("Invalid username or password.");
 }
 
+$username = $_POST["username"] ?? null;
+$password = $_POST["password"] ?? null;
+
 if (!is_string($username) || !is_string($password)
     || trim($username) === "" || strlen($username) > 100
-    || $password === "" || strlen($password) > 4096) {
+    || $password === "" || strlen($password) > 4096
+    || strpbrk($username, "\r\n\t") !== false) {
     loginFailed();
 }
 
-// Only private JSON user accounts with password hashes are supported.
-// The legacy user_database.txt (plaintext in the public repo) is NEVER read.
-try {
-    require_once __DIR__ . "/../quizwebsite-private/storage.php";
-    $users = readData(USERS_FILE);
-} catch (Throwable $error) {
-    error_log("Login storage unavailable: " . $error->getMessage());
+// Match registration_submit.php's current format:
+// Name <TAB> Username <TAB> Email <TAB> Password <TAB> Role
+$file = __DIR__ . "/user_database.txt";
+$handle = @fopen($file, "r");
+if ($handle === false) {
     http_response_code(503);
     exit("Login is temporarily unavailable.");
 }
 
-$verified = null;
-foreach ($users as $user) {
-    if (!is_array($user) || ($user["username"] ?? null) !== trim($username)) {
-        continue;
+$verifiedRole = null;
+try {
+    if (!flock($handle, LOCK_SH)) {
+        throw new RuntimeException("Could not lock user file.");
     }
-    $hash = $user["password_hash"] ?? null;
-    $role = $user["role"] ?? null;
-    $id = $user["id"] ?? null;
 
-    if (is_string($hash) && is_string($role)
-        && in_array($role, ["student", "teacher"], true)
-        && is_string($id) && $id !== ""
-        && password_verify($password, $hash)) {
-        $verified = ["id" => $id, "role" => $role];
+    while (($line = fgets($handle)) !== false) {
+        $fields = explode("\t", rtrim($line, "\r\n"));
+        if (count($fields) !== 5 || $fields[1] === "Username") {
+            continue;
+        }
+
+        [$name, $savedUsername, $email, $savedPassword, $savedRole] = $fields;
+        if ($savedUsername !== trim($username)) {
+            continue;
+        }
+
+        if ($savedPassword === $password
+            && in_array($savedRole, ["student", "teacher"], true)) {
+            $verifiedRole = $savedRole;
+        }
+        break;
     }
-    break;
+
+    if (!feof($handle)) {
+        throw new RuntimeException("Could not read complete user file.");
+    }
+} catch (Throwable $error) {
+    error_log("Login file read failed: " . $error->getMessage());
+    http_response_code(503);
+    exit("Login is temporarily unavailable.");
+} finally {
+    flock($handle, LOCK_UN);
+    fclose($handle);
 }
-if ($verified === null) {
+
+if ($verifiedRole === null) {
     loginFailed();
 }
 
 midQuizStartSession();
 if (!session_regenerate_id(true)) {
     http_response_code(500);
-    exit("Could not establish a secure session.");
+    exit("Could not establish login session.");
 }
 
-// Clear any stale session data before assigning the verified identity.
 $_SESSION = [
-    "user_id" => $verified["id"],
-    "role" => $verified["role"]
+    "user_id" => trim($username),
+    "role" => $verifiedRole
 ];
 
-$destination = $verified["role"] === "teacher"
+$destination = $verifiedRole === "teacher"
     ? "teacher_home.html"
     : "student-dashboard.html";
+
 header("Location: " . $destination, true, 303);
 exit;
