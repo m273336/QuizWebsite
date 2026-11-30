@@ -1,55 +1,26 @@
-# Login and logout integration (Issues #26 and #27)
+# MID Quiz login / logout — class text-file version
 
-## Dependencies and storage format
+The website's **account storage is plain tab-separated text**, not JSON. This matches the current `registration_submit.php`.
 
-This branch is stacked on Issue #36 (`auth.php`). Merge PR #44 first.
+The `user_database.txt` file uses the columns:
 
-`login-process.php` **only** reads the existing private `USERS_FILE` configured by `../quizwebsite-private/config.php` and `readData()` in private `storage.php`.
-
-The private `users.txt` is expected to be a JSON array like:
-
-```json
-[
-  {
-    "id": "user-123",
-    "username": "example-student",
-    "password_hash": "$2y$...hash-generated-by-PHP...",
-    "role": "student"
-  }
-]
+```text
+Name    Username    Email    Password    Role
 ```
 
-The `password_hash` **must be generated with PHP `password_hash($password, PASSWORD_DEFAULT)`**. Never store actual passwords in `users.txt` or Git.
+Columns are separated by tabs (not spaces). Example, **dummy data only**:
 
-**Current blocker:** Existing `registration_submit.php` still appends plaintext, tab-separated accounts to tracked `user_database.txt` in the web root. It does *not* create the accounts required by login. Update registration to hash passwords and write private JSON records before expecting a newly registered user to sign in. Do not copy, move, or use the tracked plaintext database for authentication; remove exposed passwords from source history and rotate any real credentials.
-
-For **local demo tests only**, use a throwaway account and create the private JSON fixture:
-
-```sh
-cd ~/si350/project/QuizWebsite
-mkdir -p ../quizwebsite-private
-test -e ../quizwebsite-private/users.txt || printf '[]\n' > ../quizwebsite-private/users.txt
-php -r '
-$path = "../quizwebsite-private/users.txt";
-$users = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-if (!is_array($users) || !array_is_list($users)) { throw new RuntimeException("Invalid users file"); }
-foreach ($users as $user) {
-    if (($user["username"] ?? null) === "demo-student") { exit("Demo account already exists\n"); }
-}
-$users[] = [
-    "id" => bin2hex(random_bytes(16)),
-    "username" => "demo-student",
-    "password_hash" => password_hash("DemoOnly123!", PASSWORD_DEFAULT),
-    "role" => "student"
-];
-file_put_contents($path, json_encode($users, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n", LOCK_EX);
-'
-chmod 600 ../quizwebsite-private/users.txt
+```text
+Name\tUsername\tEmail\tPassword\tRole
+Test Student\tteststudent\tstudent@example.invalid\tTest1234\tstudent
+Test Teacher\ttestteacher\tteacher@example.invalid\tTest5678\tteacher
 ```
 
-Never use the demo password for an actual user or put it in a deployed environment. The fixture command is for a private local development setup with no concurrent writers.
+The existing registration form appends this format, and `login-process.php` reads it with `fopen()`, `fgets()` and `explode("\\t", ...)` to compare usernames and passwords. It checks the stored role (`student` or `teacher`) and sets the PHP session. This change does not use `users.txt`, `json_decode()`, or `password_verify()`.
 
-## Commands for validation
+**Classroom demonstration only:** plaintext passwords and storing the account file in the web root are unsafe. Do not use real or reused passwords or expose this site to the public internet. Never commit real account credentials. If the project is deployed, move the file outside the public directory and switch to hashed passwords. The existing public `user_database.txt` may also already contain credentials; rotate any real credentials that were exposed.
+
+## Test
 
 ```sh
 php -l auth.php
@@ -59,18 +30,14 @@ php tests/auth-test.php
 php -S 127.0.0.1:8000
 ```
 
-Try these manually in a browser:
+Visit `http://127.0.0.1:8000/register.html` to create a **dummy student account**, then use `login.html` to log in. Because the registration page has a known teacher-field JavaScript bug, for teacher testing you may fix its input ID locally or append a dummy tab-separated teacher row to the development-only account file.
 
-1. `login.html` with bad password: HTTP 401 and generic error.
-2. `login.html` with the temporary demo student: redirects to `student-dashboard.html`.
-3. `get-quizzes.php` after student login: HTTP 200 with private quizzes storage present; `create-quiz-process.php` POST as student: HTTP 403.
-4. Log out using the POST button: redirects to `login.html?logged_out=1`; subsequent `get-quizzes.php` returns HTTP 403.
-5. Create a separate private teacher fixture account (role `teacher`) and verify teacher login redirects to `teacher_home.html`, and teacher can create/list quizzes. Teacher registration and its secret need separate fixes.
-6. A GET request to `logout.php` must return HTTP 405. Confirm no `MID_QUIZ_TEST_MODE` impersonation remains active.
+- A student login goes to `student-dashboard.html` and can retrieve quiz lists but cannot create quizzes (HTTP 403).
+- A teacher login goes to `teacher_home.html` and may create and retrieve quizzes.
+- Wrong username or password gets the generic HTTP 401 message.
+- The Log out POST button destroys the session; a subsequent request to `get-quizzes.php` returns 403.
+- Direct GET requests to `logout.php` return 405.
 
-**Scope note:** Authorization only applies to PHP handlers. The student and teacher dashboards are static HTML and can still be opened directly; protected data must always be delivered through server-authenticated PHP endpoints. This code uses SameSite=Lax for session cookies but does not yet add explicit CSRF tokens, login rate limiting, or brute-force lockouts. Add those before public deployment.
+The `auth.php` helper is inherited from PR #44. **Merge PR #44 first**, then retarget PR #45 to `main`.
 
-## Session expectations
-
-After verification, `login-process.php` calls `session_regenerate_id(true)` and stores:
-`$_SESSION["user_id"]` (the private user's stable ID) and `$_SESSION["role"]` (student or teacher). Logout clears session data, expires the cookie, destroys the session, then redirects to login.
+Caution: Static HTML dashboard pages are not protected by PHP sessions, and state-changing form requests have no CSRF token yet. Only PHP endpoints invoking the shared auth helper enforce authorization. `session_regenerate_id(true)` remains enabled on login.
