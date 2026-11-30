@@ -1,88 +1,92 @@
+<?php
+// Process the registration form before any HTML is sent to the browser.
+$errors = [];
+
+if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
+    http_response_code(405);
+    $errors[] = "Please use the registration form to create an account.";
+} else {
+    $name = $_POST["name"] ?? "";
+    $username = $_POST["username"] ?? "";
+    $email = $_POST["email"] ?? "";
+    $password = $_POST["password"] ?? "";
+    $role = $_POST["role"] ?? "";
+
+    if (!is_string($name) || trim($name) === "") {
+        $errors[] = "Name is required.";
+    }
+    if (!is_string($username) || trim($username) === "") {
+        $errors[] = "Username is required.";
+    }
+    if (!is_string($email) || trim($email) === "") {
+        $errors[] = "Email is required.";
+    }
+    if (!is_string($password) || strlen($password) < 6) {
+        $errors[] = "Password must be at least 6 characters long.";
+    }
+    if (!in_array($role, ["student", "teacher"], true)) {
+        $errors[] = "Select a valid account type.";
+    }
+
+    if ($role === "teacher") {
+        $teacherKey = $_POST["teacher_key"] ?? "";
+        if (!is_string($teacherKey) || $teacherKey !== "Teacher") {
+            $errors[] = "Teacher validation key is incorrect.";
+        }
+    }
+
+    if (empty($errors)) {
+        $file = @fopen(__DIR__ . "/user_database.txt", "a");
+        if ($file === false) {
+            $errors[] = "Unable to save registration data.";
+        } else {
+            if (flock($file, LOCK_EX)) {
+                $record = implode("\t", [
+                    trim($name), trim($username), trim($email), $password, $role
+                ]) . "\n";
+                $saved = fwrite($file, $record) === strlen($record);
+                fflush($file);
+                flock($file, LOCK_UN);
+                fclose($file);
+
+                if ($saved) {
+                    // Redirect after POST, so refreshing the page does not resubmit.
+                    header("Location: login.html?registered=1", true, 303);
+                    exit;
+                }
+                $errors[] = "Unable to save registration data.";
+            } else {
+                fclose($file);
+                $errors[] = "Unable to save registration data.";
+            }
+        }
+    }
+}
+
+http_response_code(http_response_code() === 405 ? 405 : 400);
+?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <title>Draft</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MID Quiz - Registration</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <?php
-    // Initialize error array before use.
-    $err = array();
-
-    // Read form data safely.
-    $name = $_POST['name'] ?? '';
-    $username = $_POST['username'] ?? '';
-    $email = $_POST['email'] ?? '';
-    $password = $_POST['password'] ?? '';
-    $role = $_POST['role'] ?? '';
-
-    // Validate required fields.
-    if (trim($name) === '') {
-        $err[] = 'Name is required.';
-    }
-    if (trim($username) === '') {
-        $err[] = 'Username is required.';
-    }
-    if (empty($email)) {
-        $err[] = "Email is required.";
-    }
-
-    if (strlen($password) < 6) {
-        $err[] = 'Password must be at least 6 characters long.';
-    }
-
-    if ($role === 'teacher') {
-        $teacher_key = $_POST['teacher_key'] ?? '';
-        if ($teacher_key !== 'Teacher') {
-            $err[] = 'Teacher validation key is incorrect.';
-        }
-    }
-
-    if (empty($err)) {
-        $file = fopen('user_database.txt', 'a');
-        if ($file) {
-            if (filesize("user_database.txt") === 0) {
-                $header = implode("\t", [
-                    "Name",
-                    "Username",
-                    "Email",
-                    "Password",
-                    "Role",
-                ]) . "\n";
-
-                fwrite($file, $header);
-            }
-
-            $user_data = implode("\t", [
-                $name,
-                $username,
-                $email,
-                $password,
-                $role
-            ]) . "\n";
-
-            fwrite($file, $user_data);
-
-            fclose($file);
-            echo '<h2>Registration successful.</h2>';
-        } else {
-            $err[] = 'Unable to save registration data.';
-        }
-    }
-
-    if (!empty($err)) {
-        echo '<h2>Registration failed:</h2>';
-        echo '<ul>';
-        foreach ($err as $error) {
-            echo '<li>' . htmlspecialchars($error) . '</li>';
-        }
-        echo '</ul>';
-    }
-    ?>
-
+    <div class="page">
+        <header><h1>MID Quiz</h1></header>
+        <main>
+            <h2>Registration could not be completed</h2>
+            <p>Please correct the following and try again:</p>
+            <ul>
+                <?php foreach ($errors as $error): ?>
+                    <li><?php echo htmlspecialchars($error, ENT_QUOTES, "UTF-8"); ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <p><a href="register.html">Return to Registration</a></p>
+            <p>Already registered? <a href="login.html">Log in</a>.</p>
+        </main>
+    </div>
 </body>
-
 </html>
