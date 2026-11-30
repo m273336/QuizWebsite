@@ -44,8 +44,14 @@ if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
                 $record = implode("\t", [
                     trim($name), trim($username), trim($email), $password, $role
                 ]) . "\n";
-                $saved = fwrite($file, $record) === strlen($record);
-                fflush($file);
+                // Preserve the existing tab-separated file header for a new file.
+                $header = "Name\tUsername\tEmail\tPassword\tRole\n";
+                $saved = true;
+                if (fstat($file)["size"] === 0) {
+                    $saved = fwrite($file, $header) === strlen($header);
+                }
+                $saved = $saved && fwrite($file, $record) === strlen($record);
+                $saved = fflush($file) && $saved;
                 flock($file, LOCK_UN);
                 fclose($file);
 
