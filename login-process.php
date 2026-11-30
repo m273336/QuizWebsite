@@ -60,9 +60,6 @@ try {
         break;
     }
 
-    if (!feof($handle)) {
-        throw new RuntimeException("Could not read complete user file.");
-    }
 } catch (Throwable $error) {
     error_log("Login file read failed: " . $error->getMessage());
     http_response_code(503);
