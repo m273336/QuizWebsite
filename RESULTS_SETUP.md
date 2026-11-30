@@ -5,7 +5,7 @@ The student results feature uses the **existing private quiz storage**:
 - `../quizwebsite-private/storage.php` must provide `readData()` and `appendData()`.
 - The configured submissions file must contain a JSON array, initially `[]`.
 
-Account registration/login now use a **private, tab-separated, hashed** `../quizwebsite-private/user_database.txt` (see `SECURITY_SETUP.md`). Saved quizzes and results continue to use the existing private JSON file helpers.
+This does **not** change the account storage: registration/login continue to use the class's tab-separated `user_database.txt`. Saved quizzes and results follow the existing private JSON file approach.
 
 ## One-time local setup
 
@@ -26,7 +26,7 @@ Do not put submissions in the public web root or commit the contents to Git.
 ```sh
 php -l get-results.php
 php -l submit-quiz.php
-MID_QUIZ_TEACHER_KEY='replace-with-a-long-random-demo-secret' php -S 127.0.0.1:8000
+php -S 127.0.0.1:8000
 ```
 
 1. Register/log in as a student with a **throwaway account**; visit `student-dashboard.html`. Completed Quizzes should say “No completed quizzes yet.”
@@ -42,4 +42,4 @@ MID_QUIZ_TEACHER_KEY='replace-with-a-long-random-demo-secret' php -S 127.0.0.1:8
 
 Issue #33 requires stored grades, so this feature adds **score persistence as part of the results flow**. It does not implement Issue #31's one-attempt restriction: students can retake a quiz, and the results page shows the latest saved attempt for each quiz. It is not a replacement for audit-quality submission tracking.
 
-Only PHP endpoints check user permissions; directly opening an HTML page does not authenticate someone. The account upgrade adds password hashing, private account storage, and CSRF tokens; verify them using `SECURITY_SETUP.md` before treating the deployment as secure. Rate limiting and production security review remain outstanding.
+Only PHP endpoints check user permissions; directly opening an HTML page does not authenticate someone. This should remain a local classroom demonstration until account passwords, public-file exposure, CSRF controls, and other security risks are addressed.
