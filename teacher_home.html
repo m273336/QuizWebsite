@@ -68,7 +68,7 @@
                     const link = document.createElement("a");
                     title.textContent = quiz.title;
                     count.textContent = String(quiz.question_count);
-                    link.href = "quiz.html?id=" + encodeURIComponent(quiz.id);
+                    link.href = "teacher-preview.php?id=" + encodeURIComponent(quiz.id);
                     link.textContent = "Preview";
                     action.appendChild(link);
                     row.append(title, count, action);
