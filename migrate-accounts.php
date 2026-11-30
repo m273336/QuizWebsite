@@ -6,7 +6,7 @@ if (PHP_SAPI !== "cli") {
     exit("CLI only.");
 }
 require_once __DIR__ . "/accounts.php";
-$source = __DIR__ . "/user_database.txt";
+$source = $argv[1] ?? (__DIR__ . "/user_database.txt");
 $target = midQuizAccountsPath();
 if (!is_file($source)) {
     fwrite(STDERR, "Old user_database.txt not found. No accounts migrated.\n");
