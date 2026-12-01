@@ -1,3 +1,5 @@
-Name	Username	Email	Password	Role
+Name	Username	Email	PasswordHash    Role    Status
 
-Capt Burke	burke	mburke@usna.edu	Password123	teacher
+admin	admin	admin@admin	$2y$10$P/V8n8wI/.Z3xLI5Ccdt/.hhnmtRYoo..fyppdjWcle5SxfCZ5vki	admin	active
+teacher	teacher	TEACHER@teacher	$2y$10$tjTNU/3q8h2WbPUmEBjX8.OVbCDIFEUcG0p08PaV1R.ScDDbvdGnG	teacher	active
+test	test	test@test	$2y$10$t2vunHa4ViWsfRbOi1ClnupRbHi13PLJV/O7jptaUYyRYG5Fu2RQe	student	active

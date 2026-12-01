@@ -1,98 +1,111 @@
+
 <?php
-// Process the registration form before any HTML is sent to the browser.
-$errors = [];
+// MID Quiz - Account Registration
 
-if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
-    $errors[] = "Please use the registration form to create an account.";
-} else {
-    $name = $_POST["name"] ?? "";
-    $username = $_POST["username"] ?? "";
-    $email = $_POST["email"] ?? "";
-    $password = $_POST["password"] ?? "";
-    $role = $_POST["role"] ?? "";
+    exit("Method not allowed.");
+}
 
-    if (!is_string($name) || trim($name) === "") {
-        $errors[] = "Name is required.";
-    }
-    if (!is_string($username) || trim($username) === "") {
-        $errors[] = "Username is required.";
-    }
-    if (!is_string($email) || trim($email) === "") {
-        $errors[] = "Email is required.";
-    }
-    if (!is_string($password) || strlen($password) < 6) {
-        $errors[] = "Password must be at least 6 characters long.";
-    }
-    if (!in_array($role, ["student", "teacher"], true)) {
-        $errors[] = "Select a valid account type.";
-    }
+// Get form information.
+$name = trim($_POST["name"] ?? "");
+$username = trim($_POST["username"] ?? "");
+$email = trim($_POST["email"] ?? "");
+$password = $_POST["password"] ?? "";
+$role = $_POST["role"] ?? "";
 
-    if ($role === "teacher") {
-        $teacherKey = $_POST["teacher_key"] ?? "";
-        if (!is_string($teacherKey) || $teacherKey !== "Teacher") {
-            $errors[] = "Teacher validation key is incorrect.";
-        }
-    }
+// Help with validation steps from chatgpt, specifically library functions, regex and http responses for error checking
+if ($name === "" || $username === "" || $email === ""
+    || !is_string($password) || strlen($password) < 8
+    || !in_array($role, ["student", "teacher"], true)) {
+    http_response_code(400);
+    exit("Please provide valid registration information. Passwords must be at least 8 characters.");
+}
 
-    if (empty($errors)) {
-        $file = @fopen(__DIR__ . "/user_database.txt", "a");
-        if ($file === false) {
-            $errors[] = "Unable to save registration data.";
-        } else {
-            if (flock($file, LOCK_EX)) {
-                $record = implode("\t", [
-                    trim($name), trim($username), trim($email), $password, $role
-                ]) . "\n";
-                // Preserve the existing tab-separated file header for a new file.
-                $header = "Name\tUsername\tEmail\tPassword\tRole\n";
-                $saved = true;
-                if (fstat($file)["size"] === 0) {
-                    $saved = fwrite($file, $header) === strlen($header);
-                }
-                $saved = $saved && fwrite($file, $record) === strlen($record);
-                $saved = fflush($file) && $saved;
-                flock($file, LOCK_UN);
-                fclose($file);
-
-                if ($saved) {
-                    // Redirect after POST, so refreshing the page does not resubmit.
-                    header("Location: login.html?registered=1", true, 303);
-                    exit;
-                }
-                $errors[] = "Unable to save registration data.";
-            } else {
-                fclose($file);
-                $errors[] = "Unable to save registration data.";
-            }
-        }
+// Prevent tabs and newlines from breaking the text file.
+foreach ([$name, $username, $email] as $value) {
+    if (preg_match('/[\t\r\n]/', $value)) {
+        http_response_code(400);
+        exit("Invalid registration information.");
     }
 }
 
-http_response_code(http_response_code() === 405 ? 405 : 400);
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MID Quiz - Registration</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    <div class="page">
-        <header><h1>MID Quiz</h1></header>
-        <main>
-            <h2>Registration could not be completed</h2>
-            <p>Please correct the following and try again:</p>
-            <ul>
-                <?php foreach ($errors as $error): ?>
-                    <li><?php echo htmlspecialchars($error, ENT_QUOTES, "UTF-8"); ?></li>
-                <?php endforeach; ?>
-            </ul>
-            <p><a href="register.html">Return to Registration</a></p>
-            <p>Already registered? <a href="login.html">Log in</a>.</p>
-        </main>
-    </div>
-</body>
-</html>
+// Teacher verification key (kept in this file).
+if ($role === "teacher") {
+    if (($_POST["teacher_key"] ?? "") !== "Teacher") {
+        http_response_code(400);
+        exit("Incorrect teacher verification key.");
+    }
+}
+
+// Hash password.
+$passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+if ($passwordHash === false) {
+    http_response_code(500);
+    exit("Could not secure password.");
+}
+
+// Open account database.
+$file = fopen(__DIR__ . "/user_database.txt", "c+");
+
+if (!$file || !flock($file, LOCK_EX)) {
+    http_response_code(500);
+    exit("Could not access account database.");
+}
+
+// Check for duplicate usernames and emails.
+//filelock help from chatgpt
+while (($line = fgets($file)) !== false) {
+    $fields = explode("\t", trim($line));
+
+    if (count($fields) !== 6 || $fields[0] === "Name") {
+        continue;
+    }
+
+    if (strcasecmp($fields[1], $username) === 0) {
+        flock($file, LOCK_UN);
+        fclose($file);
+        http_response_code(400);
+        exit("Username already exists.");
+    }
+
+    if (strcasecmp($fields[2], $email) === 0) {
+        flock($file, LOCK_UN);
+        fclose($file);
+        http_response_code(400);
+        exit("Email already registered.");
+    }
+}
+
+// Add header if database is empty.
+if (filesize(__DIR__ . "/user_database.txt") === 0) {
+    fwrite($file, "Name\tUsername\tEmail\tPasswordHash\tRole\tStatus\n");
+}
+
+// Save new account.
+$record = implode("\t", [
+    $name,
+    $username,
+    $email,
+    $passwordHash,
+    $role,
+    "active"
+]) . "\n";
+
+//from Chatgpt
+fseek($file, 0, SEEK_END);
+$saved = fwrite($file, $record) === strlen($record);
+fflush($file);
+
+flock($file, LOCK_UN);
+fclose($file);
+
+if (!$saved) {
+    http_response_code(500);
+    exit("Could not save account.");
+}
+
+// Registration successful.
+header("Location: login.html?registered=1", true, 303);
+exit;

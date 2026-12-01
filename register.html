@@ -17,6 +17,9 @@
         <h2>Create an Account</h2>
 
         <form action="registration_submit.php" method="post">
+          <!-- CSRF security token -->
+          <input type="hidden" name="csrf_token" id="csrf_token">
+
           <!-- Choose whether to register as a student or a teacher. -->
           <label for="role"
             >Account Type:
@@ -52,7 +55,7 @@
     </div>
 
     <script>
-      // Show the secret code field only when Teacher is selected. Teacher have access to secret code to register as a teacher.
+      // Show the secret code field only when Teacher is selected.
       function toggleTeacherCode() {
         var isTeacher = document.getElementById("role").value === "teacher";
         var teacherSection = document.getElementById("teacher-section");
@@ -66,6 +69,32 @@
       }
 
       toggleTeacherCode();
+
+      // Retrieve CSRF token from PHP.
+      fetch("csrf-token.php", {
+        credentials: "same-origin"
+      })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error("Could not get CSRF token.");
+          }
+          return response.json();
+        })
+        .then(data => {
+          document.getElementById("csrf_token").value = data.csrf_token;
+        })
+        .catch(error => {
+          console.error("Could not get CSRF token:", error);
+          alert("Could not load the security token. Please refresh the page.");
+        });
+
+      // Prevent submission if the token has not loaded.
+      document.querySelector("form").addEventListener("submit", function(event) {
+        if (!document.getElementById("csrf_token").value) {
+          event.preventDefault();
+          alert("Please wait for the security token to load, then try again.");
+        }
+      });
     </script>
   </body>
 </html>

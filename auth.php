@@ -1,5 +1,6 @@
+
 <?php
-// MID Quiz - shared session and role authorization.
+// MID Quiz - shared session, role authorization, and CSRF protection.
 // No secrets or credentials belong in this file.
 
 function midQuizStartSession(): void {
@@ -15,8 +16,8 @@ function midQuizStartSession(): void {
     ini_set("session.use_only_cookies", "1");
 
     // Secure cookies over HTTPS, HttpOnly always, and SameSite=Lax.
-    // Local http://127.0.0.1 PHP development remains usable.
     $https = !empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off";
+
     session_set_cookie_params([
         "lifetime" => 0,
         "path" => "/",
@@ -48,6 +49,7 @@ function midQuizHasRole(array $allowedRoles): bool {
  */
 function midQuizRequireRole(array $allowedRoles, string $response = "json"): void {
     midQuizStartSession();
+
     if (midQuizHasRole($allowedRoles)) {
         return;
     }
@@ -59,6 +61,7 @@ function midQuizRequireRole(array $allowedRoles, string $response = "json"): voi
 
     http_response_code(403);
     header("Cache-Control: no-store");
+
     if ($response === "text") {
         header("Content-Type: text/plain; charset=utf-8");
         echo "You do not have permission to access this resource.";
@@ -66,5 +69,32 @@ function midQuizRequireRole(array $allowedRoles, string $response = "json"): voi
         header("Content-Type: application/json; charset=utf-8");
         echo json_encode(["error" => "Authentication required or insufficient permissions."]);
     }
+
     exit;
+}
+
+
+//CSRF tokens are straight from chatgpt. Don't remember learning about this in class
+// Create or retrieve the CSRF token for the current session.
+function midQuizCsrfToken(): string {
+    midQuizStartSession();
+
+    if (!isset($_SESSION["csrf_token"])) {
+        $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION["csrf_token"];
+}
+
+// Check the submitted CSRF token against the session token.
+function midQuizVerifyCsrf(): bool {
+    midQuizStartSession();
+
+    $submittedToken = $_POST["csrf_token"] ?? "";
+    $sessionToken = $_SESSION["csrf_token"] ?? "";
+
+    return is_string($submittedToken)
+        && is_string($sessionToken)
+        && $sessionToken !== ""
+        && hash_equals($sessionToken, $submittedToken);
 }

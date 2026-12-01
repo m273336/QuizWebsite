@@ -30,7 +30,10 @@
                 </table>
             </section>
         </main>
-        <footer><form action="logout.php" method="post"><button type="submit">Log out</button></form></footer>
+        <footer><form action="logout.php" method="post">
+            <input type="hidden" name="csrf_token" id="csrf_token">
+            <button type="submit">Log out</button>
+        </form></footer>
     </div>
     <script>
         async function loadQuizzes() {
@@ -98,6 +101,23 @@
 
         loadQuizzes();
         loadResults();
+        fetch("csrf-token.php", {
+            credentials: "same-origin"
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("csrf_token").value = data.csrf_token;
+        })
+        .catch(error => {
+            console.error("Could not get CSRF token:", error);
+        });
+
+        document.querySelector("form[action='logout.php']").addEventListener("submit", function(event) {
+            if (!document.getElementById("csrf_token").value) {
+                event.preventDefault();
+                alert("Please wait for the security token to load.");
+            }
+        });
     </script>
 </body>
 </html>

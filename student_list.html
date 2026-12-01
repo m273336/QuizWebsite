@@ -21,7 +21,10 @@
         <nav>
             <a href="teacher_home.html">Dashboard</a>
             <a href="student_list.html">Students</a>
-            <form action="logout.php" method="post"><button type="submit">Log out</button></form>
+            <form action="logout.php" method="post">
+                <input type="hidden" name="csrf_token" id="csrf_token">
+                <button type="submit">Log out</button>
+            </form>
         </nav>
 
         <main>
@@ -119,6 +122,23 @@
 
         searchInput.addEventListener("input", loadStudents);
         loadStudents();
+        fetch("csrf-token.php", {
+            credentials: "same-origin"
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("csrf_token").value = data.csrf_token;
+        })
+        .catch(error => {
+            console.error("Could not get CSRF token:", error);
+        });
+
+        document.querySelector("form[action='logout.php']").addEventListener("submit", function(event) {
+            if (!document.getElementById("csrf_token").value) {
+                event.preventDefault();
+                alert("Please wait for the security token to load.");
+            }
+        });
     </script>
 </body>
 

@@ -16,8 +16,15 @@
 
         <main>
             <h2>Login</h2>
-            <p id="registration-success" role="status" hidden>Your account was created successfully! Log in below to get started.</p>
+
+            <p id="registration-success" role="status" hidden>
+                Your account was created successfully! Log in below to get started.
+            </p>
+
             <form action="login-process.php" method="post">
+                <!-- CSRF security token -->
+                <input type="hidden" name="csrf_token" id="csrf_token">
+
                 <label for="username">Username:</label>
                 <input type="text" id="username" name="username" required>
 
@@ -26,15 +33,56 @@
 
                 <p><button type="submit">Login</button></p>
             </form>
-            <p>Don't have an account? <a href="register.html">Create one here</a>.</p>
-            <p><small>For classroom testing, use a test account created through registration.</small></p>
+
+            <p>Don't have an account?
+                <a href="register.html">Create one here</a>.
+            </p>
+
+            <p><small>
+                For classroom testing, use a test account created through registration.
+            </small></p>
+
+            <hr>
+
+            <p>
+                <a href="about.html">About MID Quiz and Our Team</a>
+            </p>
         </main>
     </div>
+
+
+
     <script>
-        // Only display this message after a successful registration redirect.
+        //CSRF token functionality from chatgpt
         if (new URLSearchParams(window.location.search).get("registered") === "1") {
             document.getElementById("registration-success").hidden = false;
         }
+
+        // Retrieve CSRF token from PHP.
+        fetch("csrf-token.php", {
+            credentials: "same-origin"
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Could not get CSRF token.");
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById("csrf_token").value = data.csrf_token;
+            })
+            .catch(error => {
+                console.error("Could not get CSRF token:", error);
+                alert("Could not load the security token. Please refresh the page.");
+            });
+
+        // Prevent submission if the token has not loaded.
+        document.querySelector("form").addEventListener("submit", function(event) {
+            if (!document.getElementById("csrf_token").value) {
+                event.preventDefault();
+                alert("Please wait for the security token to load, then try again.");
+            }
+        });
     </script>
 </body>
 
