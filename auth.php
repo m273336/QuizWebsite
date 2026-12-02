@@ -1,4 +1,3 @@
-
 <?php
 // MID Quiz - shared session, role authorization, and CSRF protection.
 // No secrets or credentials belong in this file.
