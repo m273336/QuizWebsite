@@ -40,9 +40,9 @@ try {
     }
 
     while (($line = fgets($file)) !== false) {
-        // Expected columns: Name, Username, Email, Password, Role
+        // Expected columns: Name, Username, Email, PasswordHash, Role, Status
         $columns = explode("\t", rtrim($line, "\r\n"));
-        if (count($columns) !== 5 || $columns[4] !== "student") {
+        if (count($columns) !== 6 || $columns[4] !== "student") {
             continue;
         }
 
