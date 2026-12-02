@@ -1,4 +1,3 @@
-
 <?php
 // MID Quiz - logout handler (Issue #27).
 // Logout is a state-changing operation: require POST.
