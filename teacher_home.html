@@ -37,7 +37,22 @@
             <section>
                 <h2>Student Grades</h2>
                 <p><a href="student_list.html">View Student List</a></p>
-                <p>Student grades will appear here after the database is connected.</p>
+                <p id="grades-status" role="status">Loading student grades...</p>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Username</th>
+                                <th>Quiz</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Submitted</th>
+                            </tr>
+                        </thead>
+                        <tbody id="grades-list"></tbody>
+                    </table>
+                </div>
             </section>
         </main>
         <footer><form action="logout.php" method="post">
@@ -86,7 +101,54 @@
             }
         }
 
+        // AI-assisted: retrieve saved grades and display them without reloading.
+        async function loadGrades() {
+            const status = document.getElementById("grades-status");
+            const table = document.getElementById("grades-list");
+
+            try {
+                const response = await fetch("get-teacher-grades.php", {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not load student grades.");
+                }
+                if (!Array.isArray(data.grades)) {
+                    throw new Error("Unexpected grades response.");
+                }
+
+                table.replaceChildren();
+                for (const grade of data.grades) {
+                    const row = document.createElement("tr");
+                    const values = [
+                        grade.name,
+                        grade.username,
+                        grade.quiz_title,
+                        grade.correct + "/" + grade.total,
+                        grade.percentage + "%",
+                        new Date(grade.submitted_at).toLocaleString()
+                    ];
+                    for (const value of values) {
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    }
+                    table.appendChild(row);
+                }
+
+                status.textContent = data.grades.length
+                    ? "Showing " + data.grades.length + " quiz submission(s)."
+                    : "No students have submitted quizzes yet.";
+            } catch (error) {
+                table.replaceChildren();
+                status.textContent = error.message || "Could not load student grades.";
+            }
+        }
+
         loadQuizzes();
+        loadGrades();
         fetch("csrf-token.php", {
             credentials: "same-origin"
         })
