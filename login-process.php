@@ -16,8 +16,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 function loginFailed(): void {
-    http_response_code(401);
-    exit("Invalid username or password.");
+    header("Location: login.html?error=invalid", true, 303);
+    exit;
 }
 
 $username = $_POST["username"] ?? "";
