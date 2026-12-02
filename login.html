@@ -21,6 +21,10 @@
                 Your account was created successfully! Log in below to get started.
             </p>
 
+            <p id="login-error" role="alert" style="color: #a32020;" hidden>
+                Invalid username or password. Please try again.
+            </p>
+
             <form action="login-process.php" method="post">
                 <!-- CSRF security token -->
                 <input type="hidden" name="csrf_token" id="csrf_token">
@@ -56,6 +60,12 @@
         //CSRF token functionality from chatgpt
         if (new URLSearchParams(window.location.search).get("registered") === "1") {
             document.getElementById("registration-success").hidden = false;
+        }
+
+        // Show an error after an unsuccessful login.
+        if (new URLSearchParams(window.location.search).get("error") === "invalid") {
+            document.getElementById("login-error").hidden = false;
+            document.getElementById("registration-success").hidden = true;
         }
 
         // Retrieve CSRF token from PHP.
