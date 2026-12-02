@@ -145,170 +145,180 @@ if ($search !== "") {
     <title>MID Quiz - Manage Accounts</title>
 
     <link rel="stylesheet" href="style.css">
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
 </head>
 
 <body>
 
-    <div class="container py-5">
+    <div class="page">
+        <header>
+            <h1>MID Quiz - Administrator</h1>
+        </header>
 
-        <h1>Manage Accounts</h1>
+        <main>
+            <section>
+            <h2>Manage Accounts</h2>
 
-        <p>
-            <a href="admin_dashboard.php">Back to Administrator Dashboard</a>
-        </p>
+            <p>
+                <a href="admin_dashboard.php">Back to Administrator Dashboard</a>
+            </p>
 
-        <?php if (isset($_GET["updated"])): ?>
-            <p class="text-success">Account successfully updated.</p>
-        <?php endif; ?>
+            <?php if (isset($_GET["updated"])): ?>
+                <p role="status">Account successfully updated.</p>
+            <?php endif; ?>
 
-        <!-- Search -->
-        <form method="GET" class="mb-4">
-            <div class="input-group">
-                <input
-                    type="text"
-                    name="q"
-                    class="form-control"
-                    placeholder="Search by name, username, or email"
-                    value="<?php echo escape($search); ?>"
-                >
+            <!-- Search -->
+            <form method="GET">
+                <label for="account-search">Search Accounts:</label>
+                <div>
+                    <input
+                        type="text"
+                        name="q"
+                        id="account-search"
+                        placeholder="Search by name, username, or email"
+                        value="<?php echo escape($search); ?>"
+                    >
 
-                <button type="submit" class="btn btn-primary">
-                    Search
-                </button>
+                    <button type="submit">
+                        Search
+                    </button>
 
-                <a href="admin-users.php" class="btn btn-secondary">
-                    Clear
-                </a>
+                    <a href="admin-users.php">
+                        Clear
+                    </a>
+                </div>
+            </form>
+
+            </section>
+
+            <section>
+            <h2>Account List</h2>
+            <div style="overflow-x: auto;">
+
+                <table style="width: 100%; overflow-wrap: anywhere;">
+
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <?php if (empty($accounts)): ?>
+                            <tr>
+                                <td colspan="6">No accounts found.</td>
+                            </tr>
+                        <?php endif; ?>
+
+                        <?php foreach ($accounts as $account): ?>
+
+                            <tr>
+                                <td><?php echo escape($account[0]); ?></td>
+                                <td><?php echo escape($account[1]); ?></td>
+                                <td><?php echo escape($account[2]); ?></td>
+
+                                <td>
+                                    <?php if ($account[1] === $_SESSION["user_id"]): ?>
+
+                                        <?php echo escape($account[4]); ?>
+
+                                    <?php else: ?>
+
+                                        <form method="POST">
+
+                                            <input type="hidden" name="username"
+                                                value="<?php echo escape($account[1]); ?>">
+
+                                            <input type="hidden" name="action" value="role">
+
+                                            <select name="new_role">
+
+                                                <option value="student"
+                                                    <?php echo $account[4] === "student" ? "selected" : ""; ?>>
+                                                    Student
+                                                </option>
+
+                                                <option value="teacher"
+                                                    <?php echo $account[4] === "teacher" ? "selected" : ""; ?>>
+                                                    Teacher
+                                                </option>
+
+                                                <option value="admin"
+                                                    <?php echo $account[4] === "admin" ? "selected" : ""; ?>>
+                                                    Admin
+                                                </option>
+
+                                            </select>
+
+                                            <button type="submit">
+                                                Save
+                                            </button>
+
+                                        </form>
+
+                                    <?php endif; ?>
+                                </td>
+
+                                <td><?php echo escape($account[5]); ?></td>
+
+                                <td>
+
+                                    <?php if ($account[1] !== $_SESSION["user_id"]): ?>
+
+                                        <form method="POST">
+
+                                            <input type="hidden" name="username"
+                                                value="<?php echo escape($account[1]); ?>">
+
+                                            <input type="hidden" name="action" value="status">
+
+                                            <?php if ($account[5] === "active"): ?>
+
+                                                <input type="hidden" name="new_status" value="disabled">
+
+                                                <button type="submit">
+                                                    Disable
+                                                </button>
+
+                                            <?php else: ?>
+
+                                                <input type="hidden" name="new_status" value="active">
+
+                                                <button type="submit">
+                                                    Enable
+                                                </button>
+
+                                            <?php endif; ?>
+
+                                        </form>
+
+                                    <?php else: ?>
+
+                                        Current Account
+
+                                    <?php endif; ?>
+
+                                </td>
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    </tbody>
+
+                </table>
+
             </div>
-        </form>
+            </section>
+        </main>
 
-        <!-- Accounts Table -->
-        <div class="table-responsive">
-
-            <table class="table table-striped table-bordered">
-
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <?php if (empty($accounts)): ?>
-                        <tr>
-                            <td colspan="6">No accounts found.</td>
-                        </tr>
-                    <?php endif; ?>
-
-                    <?php foreach ($accounts as $account): ?>
-
-                        <tr>
-                            <td><?php echo escape($account[0]); ?></td>
-                            <td><?php echo escape($account[1]); ?></td>
-                            <td><?php echo escape($account[2]); ?></td>
-
-                            <td>
-                                <?php if ($account[1] === $_SESSION["user_id"]): ?>
-
-                                    <?php echo escape($account[4]); ?>
-
-                                <?php else: ?>
-
-                                    <form method="POST" class="d-flex gap-2">
-
-                                        <input type="hidden" name="username"
-                                            value="<?php echo escape($account[1]); ?>">
-
-                                        <input type="hidden" name="action" value="role">
-
-                                        <select name="new_role" class="form-select">
-
-                                            <option value="student"
-                                                <?php echo $account[4] === "student" ? "selected" : ""; ?>>
-                                                Student
-                                            </option>
-
-                                            <option value="teacher"
-                                                <?php echo $account[4] === "teacher" ? "selected" : ""; ?>>
-                                                Teacher
-                                            </option>
-
-                                            <option value="admin"
-                                                <?php echo $account[4] === "admin" ? "selected" : ""; ?>>
-                                                Admin
-                                            </option>
-
-                                        </select>
-
-                                        <button type="submit" class="btn btn-primary btn-sm">
-                                            Save
-                                        </button>
-
-                                    </form>
-
-                                <?php endif; ?>
-                            </td>
-
-                            <td><?php echo escape($account[5]); ?></td>
-
-                            <td>
-
-                                <?php if ($account[1] !== $_SESSION["user_id"]): ?>
-
-                                    <form method="POST">
-
-                                        <input type="hidden" name="username"
-                                            value="<?php echo escape($account[1]); ?>">
-
-                                        <input type="hidden" name="action" value="status">
-
-                                        <?php if ($account[5] === "active"): ?>
-
-                                            <input type="hidden" name="new_status" value="disabled">
-
-                                            <button type="submit" class="btn btn-danger btn-sm">
-                                                Disable
-                                            </button>
-
-                                        <?php else: ?>
-
-                                            <input type="hidden" name="new_status" value="active">
-
-                                            <button type="submit" class="btn btn-success btn-sm">
-                                                Enable
-                                            </button>
-
-                                        <?php endif; ?>
-
-                                    </form>
-
-                                <?php else: ?>
-
-                                    Current Account
-
-                                <?php endif; ?>
-
-                            </td>
-                        </tr>
-
-                    <?php endforeach; ?>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
+        <footer>
+            <p>MID Quiz - Administrator Portal</p>
+        </footer>
     </div>
 
 </body>
