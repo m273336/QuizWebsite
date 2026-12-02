@@ -286,59 +286,23 @@ Example submission record:
 }
 ```
 
-### Data Relationships
+### Test Accounts
 
-- A teacher can create multiple quizzes.
-- A student can complete multiple quizzes.
-- A quiz can have multiple student submissions.
-- Each submission references a quiz through its quiz ID.
-- Each quiz and submission references a user through their username.
+Student Account #1: 
+Username: tommy
+Password: Password123
 
-PHP manages these relationships rather than relying on SQL foreign keys.
+Student Account #2:
+Username: sean
+Password: Password123
 
-## Sample Data Loading and Reset
+Teacher Account:
+Username: burke
+Password: Password123
 
-### Loading Sample Data
-
-Sample data can be generated using the application itself.
-
-1. Register a test teacher account using the teacher verification key.
-2. Register a test student account.
-3. Log in as the teacher.
-4. Create a sample quiz containing multiple-choice questions.
-5. Log out and log in as the student.
-6. Complete the sample quiz.
-7. Open the student dashboard to view the saved results.
-
-This creates sample account, quiz, and submission records while also testing the main application features.
-
-### Resetting Sample Data
-
-Before resetting data, make a backup of all existing storage files.
-
-1. Stop the local development server.
-2. Reset quizzes.txt and submissions.txt to the empty-data format expected by storage.php.
-3. If account data also needs to be reset, remove the sample account records from user_database.txt while preserving the header and a valid administrator account.
-4. Restart the server.
-5. Register test accounts and recreate sample quizzes as needed.
-
-Resetting these files removes saved quizzes, submissions, or account records. These steps should only be performed in a test environment or with authorization to remove existing data.
-
-## Ajax Implementation
-
-Ajax allows MID Quiz to retrieve and submit information without requiring a complete webpage reload.
-
-Examples include:
-
-- Loading available quizzes.
-- Searching for registered students.
-- Retrieving previous quiz results.
-- Submitting quiz answers.
-- Retrieving CSRF security tokens.
-
-JavaScript uses the fetch() function to communicate with PHP endpoints. PHP returns JSON responses, which JavaScript uses to update the page.
-
-The student search feature is an example of Ajax functionality. As a teacher enters a search term, JavaScript requests matching student accounts from get-students.php and updates the student table dynamically.
+Admin Account:
+Username: admin
+Password: adminSI350
 
 ## Known Limitations
 
