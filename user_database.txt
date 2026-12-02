@@ -1,6 +1,7 @@
 Name	Username	Email	PasswordHash    Role    Status
-
 admin	admin	admin@admin	$2y$10$P/V8n8wI/.Z3xLI5Ccdt/.hhnmtRYoo..fyppdjWcle5SxfCZ5vki	admin	active
-teacher	teacher	TEACHER@teacher	$2y$10$tjTNU/3q8h2WbPUmEBjX8.OVbCDIFEUcG0p08PaV1R.ScDDbvdGnG	teacher	active
-test	test	test@test	$2y$10$t2vunHa4ViWsfRbOi1ClnupRbHi13PLJV/O7jptaUYyRYG5Fu2RQe	student	active
 Tommy Kim	m273336	m273336@usna.edu	$2y$10$48YizwzLJ.LAglsBWqjfN.xJtZL3QWRkrShMJ/W7AuYYabEPilSni	student	active
+P Buran	p	p@usna.edu	$2y$10$s5/nAeQt/WQjLBR/sJ7dZuNcU0FtTkm7AEHPTVFbCCbm4MTApkUbu	student	active
+Sean Avilucea	sean	sean@usna.edu	$2y$10$7/dWThjOUfeOsFM.KJUr3eQXyKz7LlL9joEM.YRMX2oDo8mlSq9Oi	student	active
+Tommy Kim	tommy	tommy@usna.edu	$2y$10$OFVYhtAqZbYE2esMXU9ajuDVpAgpQAAQI.JigggvCiC34RU1IYk22	student	active
+Mike Burke	burke	burke@usna.edu	$2y$10$Zg8kFUNSrdtuLRNZU0Xml.M4CMVNXGadCFc3psJJ0s3q27/d.UcWy	teacher	active
